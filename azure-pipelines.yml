@@ -1,0 +1,42 @@
+# Build and Test Pipeline for ASP.NET Core App
+
+trigger:
+  branches:
+    include:
+      - develop   # Run pipeline when code is pushed to 'develop' branch
+
+pool:
+  vmImage: 'windows-latest'
+
+steps:
+# Install .NET SDK
+- task: UseDotNet@2
+  inputs:
+    packageType: 'sdk'
+    version: '7.x'
+
+# Install NuGet
+- task: NuGetToolInstaller@1
+
+# Restore NuGet packages
+- task: NuGetCommand@2
+  inputs:
+    restoreSolution: '**/*.sln'
+
+# Build solution
+- task: VSBuild@1
+  inputs:
+    solution: '**/*.sln'
+    msbuildArgs: '/p:DeployOnBuild=true /p:WebPublishMethod=Package /p:PackageAsSingleFile=true /p:SkipInvalidConfigurations=true /p:PackageLocation="$(Build.ArtifactStagingDirectory)\\"'
+
+# Run tests
+- task: VSTest@2
+  inputs:
+    platform: 'any cpu'
+    configuration: 'release'
+
+# Publish build artifacts
+- task: PublishBuildArtifacts@1
+  inputs:
+    PathtoPublish: '$(Build.ArtifactStagingDirectory)'
+    ArtifactName: 'drop'
